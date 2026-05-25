@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Memorize IB English literary analysis with active recall, progressive fade, cloze deletion, and verbatim drill.">
+<title>Literature Memorization Coach</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #faf8f3;
+    --panel: #ffffff;
+    --ink: #1f1f1c;
+    --ink-soft: #5d574a;
+    --accent: #6b5320;
+    --accent-soft: #b89d5b;
+    --border: #e6e1d4;
+    --border-strong: #c8c0aa;
+    --shaky: #c8553d;
+    --okay: #daa520;
+    --solid: #5d8a5f;
+    --hover: #f3eedd;
+    --quote: #2f4a6b;
+    --signpost: #6b5320;
+    --line: #8a6b2c;
+    --gi: #6e3a73;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header.app {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  header.app h1 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  header.app h1 .accent { color: var(--accent); }
+
+  /* Stopwatch */
+  .stopwatch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sw-display {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--hover);
+    padding: 6px 12px;
+    border-radius: 6px;
+    min-width: 92px;
+    text-align: center;
+    letter-spacing: 0.02em;
+    border: 1px solid var(--border);
+  }
+  .sw-display.running {
+    color: var(--accent);
+    border-color: var(--accent-soft);
+  }
+  .sw-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--panel);
+    color: var(--ink);
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .sw-btn:hover { background: var(--hover); }
+  .sw-btn.sw-toggle.running {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .sw-btn.sw-toggle.running:hover { background: #5a4519; }
+  .sw-btn.sw-reset { color: var(--ink-soft); }
+
+  /* Top-level tabs (Scaffolds vs Verbatim) */
+  .top-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 22px 0;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .top-tabs button {
+    padding: 9px 16px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-weight: 600;
+    margin-bottom: -1px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+  }
+  .top-tabs button:hover { color: var(--ink); background: var(--hover); }
+  .top-tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--hover);
+  }
+  .top-tabs .badge {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 10px;
+    background: var(--accent);
+    color: white;
+    padding: 1px 6px;
+    border-radius: 10px;
+    vertical-align: middle;
+  }
+
+  /* Verbatim section list */
+  .section-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .section-item:hover { background: var(--hover); }
+  .section-item.active {
+    background: var(--hover);
+    border-left-color: var(--accent);
+    font-weight: 600;
+  }
+  .section-item .sec-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .section-item .sec-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .section-item .sec-conf {
+    flex-shrink: 0;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--border-strong);
+  }
+  .section-item .sec-conf.shaky { background: var(--shaky); }
+  .section-item .sec-conf.okay { background: var(--okay); }
+  .section-item .sec-conf.solid { background: var(--solid); }
+  .section-item .sec-meta { font-size: 10px; color: var(--ink-soft); font-weight: normal; }
+
+  /* Verbatim view */
+  .verbatim-view {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px 32px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 1.85;
+    min-height: 280px;
+    white-space: normal;
+  }
+  .verbatim-blank {
+    display: inline-block;
+    min-width: 28px;
+    height: 1.1em;
+    line-height: 1.1em;
+    background: var(--hover);
+    border-bottom: 1.5px solid var(--accent-soft);
+    border-radius: 3px;
+    cursor: pointer;
+    vertical-align: baseline;
+    color: transparent;
+    padding: 0 4px;
+    margin: 0 1px;
+    transition: background 0.1s;
+    text-align: center;
+  }
+  .verbatim-blank:hover, .verbatim-blank.revealed {
+    background: var(--accent);
+    color: white;
+    border-bottom-color: var(--accent);
+  }
+  .verbatim-blank.revealed { background: #fffdf6; color: var(--accent); border: 1px solid var(--accent-soft); border-bottom-width: 1.5px; }
+  .verbatim-firstletter {
+    display: inline-block;
+    cursor: pointer;
+    border-bottom: 1px dashed var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .verbatim-firstletter::after {
+    content: attr(data-rest);
+    font-weight: normal;
+    color: transparent;
+    background: var(--hover);
+    border-radius: 2px;
+    margin-left: 2px;
+    padding: 0 3px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .verbatim-firstletter.revealed::after {
+    color: var(--ink);
+    background: transparent;
+    border: none;
+  }
+  .sentence-blank {
+    display: inline-block;
+    color: transparent;
+    background: var(--hover);
+    border: 1px dashed var(--border-strong);
+    padding: 2px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-style: italic;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .sentence-blank::before {
+    content: "▢ sentence " attr(data-num) " — click to reveal";
+    color: var(--ink-soft);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .sentence-blank.revealed {
+    color: var(--ink);
+    background: #fffdf6;
+    border: 1px solid var(--accent-soft);
+    font-style: normal;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+  }
+  .sentence-blank.revealed::before { content: none; }
+
+  .verbatim-title {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .verbatim-title .wc {
+    font-size: 10px;
+    background: var(--hover);
+    color: var(--ink-soft);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .layout {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Sidebar */
+  aside.sidebar {
+    width: 240px;
+    border-right: 1px solid var(--border);
+    background: var(--panel);
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .sidebar-section {
+    padding: 14px 14px 8px;
+  }
+  .sidebar-section h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    margin: 0 0 8px;
+    font-weight: 600;
+  }
+  button.new-script {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  button.new-script:hover { background: #5a4519; }
+  .script-list { list-style: none; padding: 0; margin: 0; }
+  .script-item {
+    padding: 8px 14px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .script-item:hover { background: var(--hover); }
+  .script-item.active {
+    background: var(--hover);
+    border-left-color: var(--accent);
+    font-weight: 600;
+  }
+  .script-item .title-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  .script-item .meta {
+    font-size: 10px;
+    color: var(--ink-soft);
+    font-weight: normal;
+  }
+  .script-item .del-btn,
+  .section-item .del-btn {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    cursor: pointer;
+    padding: 2px 5px;
+    font-size: 12px;
+    border-radius: 3px;
+    opacity: 0;
+    flex-shrink: 0;
+  }
+  .script-item:hover .del-btn,
+  .section-item:hover .del-btn { opacity: 1; }
+  .script-item .del-btn:hover,
+  .section-item .del-btn:hover { background: #f0d6cc; color: var(--shaky); }
+  .empty-list {
+    padding: 12px 14px;
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-style: italic;
+  }
+
+  /* Main */
+  main.workspace {
+    flex: 1;
+    overflow-y: auto;
+    padding: 22px 28px;
+    min-width: 0;
+  }
+  .empty-state {
+    text-align: center;
+    color: var(--ink-soft);
+    padding: 60px 20px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .empty-state h2 { color: var(--ink); margin-bottom: 8px; }
+
+  /* Script title */
+  .title-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .title-bar input.title {
+    font-size: 22px;
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    flex: 1;
+    color: var(--ink);
+    font-family: inherit;
+    padding: 4px 6px;
+    border-radius: 4px;
+  }
+  .title-bar input.title:focus {
+    background: var(--hover);
+    outline: none;
+  }
+
+  /* Mode tabs */
+  nav.modes {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 22px;
+  }
+  nav.modes button {
+    padding: 10px 14px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-weight: 500;
+    margin-bottom: -1px;
+  }
+  nav.modes button:hover { color: var(--ink); }
+  nav.modes button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+  nav.modes button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Input view */
+  .input-view textarea.full-text {
+    width: 100%;
+    min-height: 260px;
+    padding: 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    line-height: 1.6;
+    resize: vertical;
+    background: var(--panel);
+    color: var(--ink);
+  }
+  .input-view textarea.full-text:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .input-view .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    align-items: center;
+  }
+  button.primary {
+    padding: 10px 18px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+  }
+  button.primary:hover { background: #5a4519; }
+  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary {
+    padding: 10px 18px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  button.secondary:hover { background: var(--hover); }
+
+  .scaffold-editor {
+    margin-top: 22px;
+  }
+  .scaffold-editor h3 {
+    font-size: 14px;
+    margin: 0 0 8px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .scaffold-editor textarea {
+    width: 100%;
+    min-height: 200px;
+    padding: 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    line-height: 1.7;
+    background: #fffdf6;
+    color: var(--ink);
+    resize: vertical;
+  }
+  .scaffold-editor textarea:focus { outline: none; border-color: var(--accent); }
+
+  .feedback-row {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+  }
+  .feedback-row input {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .feedback-row input:focus { outline: none; border-color: var(--accent); }
+
+  .status-msg {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  .status-msg.error { color: var(--shaky); font-style: normal; }
+
+  /* Study controls */
+  .study-controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+  .control-group { display: flex; align-items: center; gap: 8px; }
+  .control-group label {
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .control-group input[type=range] {
+    width: 140px;
+    accent-color: var(--accent);
+  }
+  .control-group select {
+    padding: 5px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: white;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .control-group .level-label {
+    font-size: 12px;
+    background: var(--hover);
+    color: var(--accent);
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+    min-width: 90px;
+    text-align: center;
+  }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Scaffold display */
+  .scaffold-view {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 26px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    line-height: 2;
+    min-height: 200px;
+  }
+  .paragraph {
+    position: relative;
+  }
+  .paragraph + .paragraph {
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px dashed var(--border-strong);
+  }
+  .para-label {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    background: var(--hover);
+    padding: 2px 8px;
+    border-radius: 10px;
+    display: inline-block;
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+  .para-content { display: block; }
+  .para-divider-strip {
+    width: 6px;
+    flex: 0 0 6px;
+    background: transparent;
+  }
+  .chunk {
+    display: inline;
+    padding: 2px 6px;
+    margin: 0 1px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+    position: relative;
+  }
+  .chunk:hover { background: var(--hover); }
+  .chunk.confidence-shaky { box-shadow: inset 0 -2px 0 var(--shaky); }
+  .chunk.confidence-okay { box-shadow: inset 0 -2px 0 var(--okay); }
+  .chunk.confidence-solid { box-shadow: inset 0 -2px 0 var(--solid); }
+  .chunk.hidden { color: transparent; background: var(--hover); border-radius: 3px; min-width: 30px; }
+  .chunk.hidden:hover { color: var(--ink); background: var(--hover); }
+  .chunk .quote-text { color: var(--quote); font-style: italic; }
+  .chunk .line-ref { color: var(--line); font-weight: 600; }
+  .chunk .signpost { color: var(--signpost); font-weight: 500; }
+  .chunk .gi-text { color: var(--gi); font-weight: 500; }
+  .arrow {
+    color: var(--accent-soft);
+    margin: 0 4px;
+    font-weight: bold;
+    user-select: none;
+  }
+  .cloze-blank {
+    display: inline-block;
+    min-width: 40px;
+    border-bottom: 1.5px solid var(--accent);
+    cursor: pointer;
+    color: transparent;
+    margin: 0 2px;
+    text-align: center;
+    border-radius: 2px;
+  }
+  .cloze-blank:hover, .cloze-blank.revealed {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .cloze-blank.revealed { background: var(--hover); border-bottom-color: var(--accent-soft); }
+
+  /* Confidence picker popover */
+  .confidence-pop {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: white;
+    padding: 4px 6px;
+    border-radius: 4px;
+    display: flex;
+    gap: 2px;
+    font-size: 11px;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    z-index: 10;
+  }
+  .confidence-pop button {
+    background: none;
+    border: none;
+    color: white;
+    padding: 3px 6px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 11px;
+  }
+  .confidence-pop button.shaky:hover { background: var(--shaky); }
+  .confidence-pop button.okay:hover { background: var(--okay); }
+  .confidence-pop button.solid:hover { background: var(--solid); }
+  .confidence-pop button.clear:hover { background: #555; }
+
+  /* Recital mode */
+  .recital-view {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px;
+    min-height: 300px;
+  }
+  .recital-view .recital-text {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 2;
+  }
+  .recital-view .signpost-only {
+    color: var(--signpost);
+    font-weight: 600;
+  }
+  .recital-view .body-hidden {
+    color: var(--border-strong);
+    border-bottom: 1px dashed var(--border-strong);
+    padding: 0 30px;
+    margin: 0 4px;
+  }
+  .recital-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  /* Progress strip */
+  .progress-strip {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 12px;
+  }
+  .progress-cell {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 2px;
+  }
+  .progress-cell.shaky { background: var(--shaky); }
+  .progress-cell.okay { background: var(--okay); }
+  .progress-cell.solid { background: var(--solid); }
+  .progress-summary {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-bottom: 14px;
+    display: flex;
+    gap: 14px;
+  }
+  .progress-summary .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  /* Legend */
+  .legend {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .legend span b { font-weight: 600; }
+
+  /* Helpers */
+  .hint {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+  }
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <h1>Literature <span class="accent">Memorization Coach</span></h1>
+  <div class="stopwatch" aria-label="Stopwatch">
+    <div class="sw-display" id="sw-display">00:00.0</div>
+    <button class="sw-btn sw-toggle" id="sw-toggle" type="button">Start</button>
+    <button class="sw-btn sw-reset" id="sw-reset" type="button" title="Reset stopwatch">Reset</button>
+  </div>
+</header>
+
+<div class="top-tabs" id="top-tabs">
+  <button data-topmode="scaffolds" id="tab-scaffolds">Scaffolds</button>
+  <button data-topmode="verbatim" id="tab-verbatim">Verbatim speech</button>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <button class="new-script" id="btn-new">+ New script</button>
+      <button class="new-script" id="btn-new-section" style="display:none">+ New section</button>
+    </div>
+    <div class="sidebar-section">
+      <h2>Saved scripts</h2>
+      <ul class="script-list" id="script-list"></ul>
+    </div>
+  </aside>
+
+  <main class="workspace" id="workspace"></main>
+</div>
+
+<script>
+"use strict";
+
+// ============================================================================
+// STATE & PERSISTENCE
+// ============================================================================
+const STORAGE_KEY = 'lit-memo:scripts:v1';
+const CURRENT_KEY = 'lit-memo:current:v1';
+const MODE_KEY = 'lit-memo:mode:v1';
+const SPEECH_KEY = 'lit-memo:speech:v2';
+const TOPMODE_KEY = 'lit-memo:topmode:v1';
+
+const state = {
+  scripts: {},        // id -> {id, title, fullText, scaffold, confidence: {idx->level}}
+  currentId: null,
+  mode: 'input',      // input | scaffold | fade | cloze | recital
+  fadeLevel: 0,       // 0..4
+  clozeRatio: 0.30,
+  drillShakyOnly: false,
+  recitalStep: 0,     // 0 = signposts only, 1 = +first words, 2 = full reveal
+  paraFilter: null,   // null = all paragraphs; number = focus on that paragraph (0-based)
+  // Top-level view
+  topMode: 'scaffolds', // 'scaffolds' | 'verbatim'
+  // Verbatim speech state
+  speech: null,       // { sections: [{id, label, wordCount, text}], currentSectionId, blankLevel, blankStrategy, confidence, seed }
+};
+
+// Verbatim sections start empty — users add their own.
+const DEFAULT_SECTIONS = [];
+const _UNUSED_DEFAULT_SECTIONS_REFERENCE = [
+  {
+    id: 'intro',
+    label: 'Introduction',
+    wordCount: 100,
+    text: `Hello. Today I'd like to discuss the field of inquiry of beliefs, values and education. More specifically, the global issue of how facing death forces individuals to reconsider their understanding of meaning and purpose in life. The first text I will be examining is Isabel Allende's 2023 novel The Wind Knows My Name, which follows multiple characters across history — from a Jewish child fleeing the Holocaust to a Salvadoran child separated from her mother at the US-Mexico border. The second text is Philip Larkin's 1977 poem Aubade, which depicts a narrator waking at four in the morning to confront the inevitability of his own death.`
+  },
+  {
+    id: 'allende-extract-1',
+    label: 'Allende Extract — Paragraph 1',
+    wordCount: 145,
+    text: `Within the chosen extract, Samuel reckons with the consequences of his lifelong withdrawal after his wife's death. In line 5, Allende's verbal echo of Nadine's warning — Samuel realises he "had in fact wasted his time" — characterises him as deeply influenced by her dying words even after her death. Nadine's words are in first person — "I'm going to be the first to go" — whereas Samuel's reflection is in third person. The first-person address closes the narrative distance and creates a sense of presence, while the third-person narration leaves Samuel detached. This shift is ironic: the living character is given a less present voice than the dead one, revealing how Nadine plays a more active role in prompting life than Samuel himself. Coming back to the global issue, Allende reveals that facing death is often not individual; the legacy of others amplifies their message beyond what was possible in life, directly shaping an individual's reconsideration.`
+  },
+  {
+    id: 'allende-extract-2',
+    label: 'Allende Extract — Paragraph 2',
+    wordCount: 150,
+    text: `We see the exact effect of this reconsideration in line 16, where Allende uses a final cumulative sentence in which the listing of the life Samuel longs for creates a stark contrast with his past self. The grammatical shape of the cumulative listing — accumulation against his prior reduction — formally enacts the inversion of his life-vision. Allende crucially employs the antithesis of "deep pleasure and deep pain" to spotlight this change: he now recognises as interrelated what his indifference once kept separate. This mirrors the state of his reflection itself — the pain of Nadine's death and his own mortality has led to its opposite: a renewed hope and purpose in life. Linking back to the global issue, Allende demonstrates that death reframes purpose and meaning not because it threatens erasure, but because the urgency it inspires is the driving condition for meaning to exist; only the force of death allows Samuel to seek a "bold life."`
+  },
+  {
+    id: 'allende-wider-1',
+    label: 'Allende Wider Works — Paragraph 1',
+    wordCount: 140,
+    text: `Throughout the wider works, Allende develops a recurring motif of children confronting the deaths of their parents and families. Samuel loses his parents to the Holocaust, Leticia loses her family to the El Mozote massacre, and near the conclusion, Anita's mother is revealed to have died. By repeatedly placing children against overwhelming forces they cannot prevent, Allende creates a pattern of powerlessness across the novel. Because the children are powerless externally, their responses become internal survival strategies: Samuel retreats into lifelong withdrawal, Anita escapes into the imagined refuge of Azabahar, and Leticia survives through her decision to "never look back." These coping mechanisms structure the characters' ways of living long after the deaths themselves. Coming back to the global issue, death experienced in childhood is especially definitive, as the survival strategies it creates shape the course of an entire lifetime.`
+  },
+  {
+    id: 'allende-wider-2',
+    label: 'Allende Wider Works — Paragraph 2',
+    wordCount: 145,
+    text: `Allende continues this technique of changing narrative voice throughout the novel. Most chapters are narrated in third person, including Samuel's, using "he'd" and "his." However, Anita's chapters use a unique voice of first-person perspective, direct address, and colloquial language. In Anita's chapters, the introduction of Azabahar — her imaginary world where "all the people and animals live happily" — creates an innocent, conversational tone that characterises her as strong and imaginative. This positive attitude despite facing a similar childhood loss to Samuel directly contrasts his lifelong withdrawal, and through this juxtaposition, Allende reveals how the influence of death does not dictate a fixed destiny — the outcome of reconsideration greatly depends on an individual's own approach to life. Coming back to the global issue, Allende reveals a strongly interdependent relationship between reconsideration through death and meaning in life.`
+  },
+  {
+    id: 'larkin-extract-1',
+    label: 'Larkin Extract — Paragraph 1',
+    wordCount: 145,
+    text: `Moving to my second extract from Aubade, Larkin's use of iambic pentameter in the first 6 lines creates a structured flow that, combined with the neutral colloquial tone, produces a monotone, ordinary narration. However, this is quickly broken by the narrator's realisation of death — in line 6, he mentions how it "makes all thought impossible" except the thought of death itself, leading to the breakdown of the iambic pentameter in the last 4 lines. The original controlled line of thought, represented through rhyme and meter, is deconstructed to mirror the destabilising effect of death on the narrator's psyche. This is followed by the anapestic foot in line 9, where the word "dead" is stressed and the flow is completely broken, marking a total change from the structured rationality of the opening. Through this reflection of meaning through meter, Larkin has readers experience the same thought process as the narrator. This reveals how, once reconsideration through death starts, individuals are no longer able to return to previous rational frameworks of thought and meaning.`
+  },
+  {
+    id: 'larkin-extract-2',
+    label: 'Larkin Extract — Paragraph 2',
+    wordCount: 155,
+    text: `In lines 25-26, Larkin uses italics in "No rational being can fear a thing it will not feel…" to create a different voice that mocks the rationalist statement and the superficial way most individuals approach death. In the following line, Larkin presents the more honest picture: he lists the absence of sensory imagery — "no sight, no sound, no touch or taste or smell" — followed by individual cognition, "nothing to think with," then relational connection, "nothing to love or link with," progressively dismantling what it means to exist as a rational cognitive individual. This cascade strips away the very tools through which meaning is perceived, revealing the horror of death the rationalist voice attempts to deny. Coming back to the global issue, Larkin reveals that under honest reflection, no meaning can emerge, as the self that creates it is dismantled.`
+  },
+  {
+    id: 'larkin-wider-1',
+    label: 'Larkin Wider Works — Paragraph 1',
+    wordCount: 155,
+    text: `Moving to the wider works, the setting of the poems is a recurring element where, just like in Aubade, the confrontation with mortality is consistently located in mundane, ordinary settings rather than dramatic occasions. In The Mower, the lethal moment occurs during routine lawn-mowing — "A hedgehog jammed up against the blades, / Killed." In Ambulances, death is woven into everyday urban life as the vehicles "thread / Loud noons of cities," with the universal claim that "All streets in time are visited." In The Old Fools, the catalyst is the most ordinary sight — the observation of elderly people. Through this repeated choice of setting, Larkin reinforces how mortality is not reserved for special moments but lurks within the everyday. Coming back to the global issue, Larkin reveals that the distinction between "safe everyday" and "death moments" is always false; reconsideration only requires the right trigger to surface.`
+  },
+  {
+    id: 'larkin-wider-2',
+    label: 'Larkin Wider Works — Paragraph 2',
+    wordCount: 150,
+    text: `However, it is the pronoun shift across these poems that takes the argument further. Each poem moves from individuated observation to collective implication: The Mower opens with "I found / A hedgehog" and closes with "we should be careful / Of each other, we should be kind"; The Old Fools begins with "What do they think has happened, the old fools" and ends "Well, / We shall find out"; Ambulances closes with "And dulls to distance all we are." Through this grammatical transformation, Larkin formally extends mortality into a universal experience, refusing to let the speaker's encounter with death remain personal. Coming back to the global issue, the movement from "I" or "they" to "we" reveals that any individual confronting death is compelled to recognise themselves as one of a collective, making the global issue a shared inevitability whose lessons reach beyond any single individual.`
+  },
+  {
+    id: 'conclusion',
+    label: 'Conclusion',
+    wordCount: 100,
+    text: `In conclusion, both Allende and Larkin explore how individuals confront death and what that confrontation produces in their lives. Allende presents death as a generative force, where its urgency drives reconsideration and inspires individuals to seek the meaning that indifference had previously prevented; her work suggests that death, while painful, can become the very catalyst for living more fully. On the other hand, Larkin presents death as a destabilising force, where honest reflection dismantles the constructed meanings individuals rely on; his work suggests that the confrontation with mortality offers no consolation and exposes the fragility of every framework built to defer it.`
+  },
+];
+
+function loadState() {
+  try {
+    state.scripts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  } catch (e) { state.scripts = {}; }
+  state.currentId = localStorage.getItem(CURRENT_KEY) || null;
+  if (state.currentId && !state.scripts[state.currentId]) state.currentId = null;
+  const savedMode = localStorage.getItem(MODE_KEY);
+  if (savedMode) state.mode = savedMode;
+  const savedTopMode = localStorage.getItem(TOPMODE_KEY);
+  if (savedTopMode === 'verbatim' || savedTopMode === 'scaffolds') state.topMode = savedTopMode;
+  // Speech (seed on first run, persist edits thereafter)
+  try {
+    const raw = localStorage.getItem(SPEECH_KEY);
+    if (raw) {
+      state.speech = JSON.parse(raw);
+      // Backfill any missing fields
+      if (!state.speech.confidence) state.speech.confidence = {};
+      if (!state.speech.revealed) state.speech.revealed = {};
+      if (state.speech.blankLevel == null) state.speech.blankLevel = 30;
+      if (!state.speech.blankStrategy) state.speech.blankStrategy = 'words';
+      if (!state.speech.seed) state.speech.seed = 1;
+    }
+  } catch (e) { state.speech = null; }
+  if (!state.speech) {
+    state.speech = {
+      title: 'Speech',
+      sections: DEFAULT_SECTIONS.map(s => ({ ...s })),
+      currentSectionId: DEFAULT_SECTIONS[0]?.id || null,
+      blankLevel: 30,
+      blankStrategy: 'words',
+      confidence: {},
+      revealed: {},
+      seed: 1,
+    };
+  }
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.scripts));
+  if (state.currentId) localStorage.setItem(CURRENT_KEY, state.currentId);
+  else localStorage.removeItem(CURRENT_KEY);
+  localStorage.setItem(MODE_KEY, state.mode);
+  localStorage.setItem(TOPMODE_KEY, state.topMode);
+  if (state.speech) localStorage.setItem(SPEECH_KEY, JSON.stringify(state.speech));
+}
+
+function newScript() {
+  const id = 'script_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  state.scripts[id] = {
+    id,
+    title: 'Untitled script',
+    fullText: '',
+    scaffold: '',
+    confidence: {},
+    createdAt: Date.now(),
+  };
+  state.currentId = id;
+  state.mode = 'input';
+  saveState();
+  render();
+}
+
+function deleteScript(id) {
+  if (!confirm('Delete this script and all progress?')) return;
+  delete state.scripts[id];
+  if (state.currentId === id) state.currentId = null;
+  saveState();
+  render();
+}
+
+function getCurrent() { return state.currentId ? state.scripts[state.currentId] : null; }
+
+// ============================================================================
+// SCAFFOLD PARSING
+// ============================================================================
+function splitChunks(scaffold) {
+  if (!scaffold) return [];
+  // Split on arrows (various forms)
+  return scaffold
+    .split(/\s*(?:→|->|→)\s*/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+// Split scaffold text into paragraphs (blank line separated).
+// Returns an array of paragraph chunk-arrays: [[chunk, chunk, ...], [chunk, chunk, ...]]
+// Each chunk in the flattened sequence has a stable globalIdx for confidence tracking.
+function splitParagraphs(scaffold) {
+  if (!scaffold) return [];
+  // Split on blank lines OR the explicit ¶¶ marker
+  const paraTexts = scaffold
+    .split(/\n\s*\n|¶¶/g)
+    .map(p => p.trim())
+    .filter(Boolean);
+  return paraTexts.map(p => splitChunks(p));
+}
+
+// Flatten paragraphs to a list of {text, paraIdx, chunkIdxInPara, globalIdx}
+function flattenParagraphs(paragraphs) {
+  const flat = [];
+  paragraphs.forEach((paraChunks, paraIdx) => {
+    paraChunks.forEach((text, chunkIdxInPara) => {
+      flat.push({ text, paraIdx, chunkIdxInPara, globalIdx: flat.length });
+    });
+  });
+  return flat;
+}
+
+function totalChunkCount(paragraphs) {
+  return paragraphs.reduce((s, p) => s + p.length, 0);
+}
+
+// Heuristic styling within a chunk: detect quotes, line refs, signposts, GI
+const SIGNPOST_PATTERNS = [
+  /^(in contrast|by contrast|contrast(?:s|ing)?|however|moreover|furthermore|additionally|also|similarly|likewise|in addition|on the other hand|yet|but)\b/i,
+  /^(this|that|these|those)\s+(reveals?|highlights?|shows?|emphasises?|emphasizes?|demonstrates?|suggests?|implies?|creates?|develops?|mirrors?|reflects?|characterises?|characterizes?)\b/i,
+  /^(reveals?|highlights?|shows?|emphasises?|emphasizes?|demonstrates?|suggests?|implies?|creates?|develops?|mirrors?|reflects?|characterises?|characterizes?|develops? further|builds? on|leads? to|results? in|closes? the narrative distance|spotlights?)\b/i,
+  /^(linking back|coming back|returning|connection to gi|connects? to gi|relates? to gi|moving (?:to|towards|on)|firstly|secondly|finally|in conclusion|therefore|thus|hence|as a result|consequently)\b/i,
+];
+function isSignpost(text) {
+  return SIGNPOST_PATTERNS.some(re => re.test(text));
+}
+function isGI(text) {
+  return /^(gi:|connection to gi|global issue)/i.test(text);
+}
+
+function renderChunkInner(text) {
+  // Escape HTML
+  let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Highlight "quoted text" — straight or curly quotes
+  html = html.replace(/(["“][^"”]+["”])/g, '<span class="quote-text">$1</span>');
+  // Highlight Line N / lines N-M
+  html = html.replace(/\b(Lines?\s*\d+(?:[-–]\d+)?)\b/g, '<span class="line-ref">$1</span>');
+  // GI marker
+  if (isGI(text)) html = '<span class="gi-text">' + html + '</span>';
+  // Signpost marker (only if not already GI)
+  else if (isSignpost(text)) html = '<span class="signpost">' + html + '</span>';
+  return html;
+}
+
+// Fade levels for chunks
+// 0 = full | 1 = first 3 words | 2 = first word | 3 = first letters of each word | 4 = blank
+function applyFade(text, level) {
+  if (level === 0) return text;
+  const words = text.split(/\s+/);
+  if (level === 1) {
+    return words.slice(0, 3).join(' ') + (words.length > 3 ? ' …' : '');
+  }
+  if (level === 2) {
+    return words[0] + (words.length > 1 ? ' …' : '');
+  }
+  if (level === 3) {
+    return words.map(w => {
+      // Preserve punctuation, keep first letter of alpha words
+      const m = w.match(/^([^A-Za-z"“]*)([A-Za-z])?/);
+      if (!m) return '_';
+      return (m[1] || '') + (m[2] ? m[2] + '_' : '_');
+    }).join(' ');
+  }
+  if (level === 4) {
+    return '·····';
+  }
+  return text;
+}
+
+// Cloze deletion — pick "key" words to blank
+function pickClozeWords(chunk, ratio, seed) {
+  // Tokenize keeping positions
+  const tokens = chunk.split(/(\s+)/);
+  // Key candidates: words 4+ chars, not common stopwords, not part of quotes already
+  const STOP = new Set(['the','and','that','this','with','from','for','into','through','which','where','when','what','have','has','was','were','are','his','her','their','its','they','them','within','also','even','very','more','most','some','such','than','then','only','just','than','about','line','lines']);
+  const indices = [];
+  tokens.forEach((tok, i) => {
+    const clean = tok.replace(/[^A-Za-z]/g, '').toLowerCase();
+    if (clean.length >= 4 && !STOP.has(clean)) indices.push(i);
+  });
+  // Deterministic pick by seed
+  const target = Math.max(1, Math.round(indices.length * ratio));
+  const rng = mulberry32(seed);
+  const picked = new Set();
+  const pool = indices.slice();
+  while (picked.size < target && pool.length) {
+    const idx = Math.floor(rng() * pool.length);
+    picked.add(pool[idx]);
+    pool.splice(idx, 1);
+  }
+  return { tokens, picked };
+}
+
+function mulberry32(a) {
+  return function() {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// ============================================================================
+// (AI extraction removed in standalone build — paste scaffolds directly)
+// ============================================================================
+const __AI_REMOVED__ = true;
+/* SNIP — original block kept for reference, never executed
+const EXTRACTION_PROMPT = `You convert IB English literary analysis paragraphs into compact memorization scaffolds.
+
+OUTPUT FORMAT: Chunks separated by → (arrow). Each chunk is one logical analytical move (a phrase, NOT a full sentence). If the input has multiple paragraphs, output one arrow-chain per paragraph, separated by a BLANK LINE between paragraph scaffolds.
+
+RULES:
+- Preserve EXACT quotes inside quote marks — never paraphrase quoted text. Use straight quotes.
+- Preserve all line references exactly (e.g., "Line 5", "lines 9-10"). Make them their own chunk where they introduce a new evidence point.
+- Include SIGNPOSTS — short transitional/connective phrases that show the logical flow. Examples of signpost chunks to include where appropriate: "in contrast", "this reveals", "highlights", "develops further", "characterises", "linking back to GI", "mirrors", "creates a sense of", "demonstrates", "develops this connection further", "moving on to", "furthermore".
+- Each chunk should be SHORT — a phrase, a quote, a line reference, or one logical move. Aim for 2–7 words per chunk, but allow longer for the final GI chunk.
+- Order chunks by the logical flow of the original paragraph.
+- End EACH paragraph's chain with its own GI (Global Issue) connection — start that final chunk with "GI:". Keep the GI statement complete and faithful.
+- For multi-paragraph input: each input paragraph gets its own arrow-chain, separated by a blank line. Do NOT merge paragraphs into one chain.
+- Do not invent content not in the original. Do not paraphrase quotes.
+- Output ONLY the scaffold(s). No preamble, no markdown, no quotation around the whole output, no paragraph labels.
+
+EXAMPLE INPUT (prose paragraph):
+"""
+Within the chosen extract, in Allende's novel The Wind Knows My Name, we see Samuel, after his wife's death, reckoning with the consequences that his lifelong withdrawal had brought. Starting off in line 5, Allende mirrors the phrasing of Nadine's warning statement in Samuel's reflection, where he realises he "had in fact wasted his time". The verbal echo and repetition of the word "waste" demonstrates the connection between the two characters, even after death, characterising Samuel as someone who is deeply influenced by Nadine's dying words. At the same time, Nadine's words are in first person, "I'm going to be the first to go" "I hope you don't", whereas Samuel's reflection is in third person. Through the first-person address, Allende closes the narrative distance, creating a sense of presence and connection. Samuel's third-person contrasts this as it is plain narration and the lack of personal address creates a sense of detachment in contrast to before.
+"""
+
+EXAMPLE OUTPUT:
+Nadine's words are in first person → "I'm going to be", "I hope you don't" → shift in voice for Samuel → his reflection is in third person → contrast with Nadine's direct address → closes the narrative distance → highlights the vividness and connection within this memory → the continuation of human connection even after death → Line 5 → develops this connection further → mirrored phrase "wasted time" → verbal echo, repetition of "waste" → reveals the root of his reflection → characterises Samuel → deeply influenced by Nadine's words and attitude → reveals how Samuel's reflection is not fully his own but partially inherited from Nadine's worldview → GI: Death amplifies the messages and attitudes of individuals through their legacy, often directly inspiring and shaping the reflection of the living.
+
+Now convert this input paragraph into a scaffold using the same format. Output ONLY the scaffold line.
+
+INPUT PARAGRAPH:
+"""
+{ANALYSIS}
+"""`;
+
+const REFINE_PROMPT = `You refine an IB English memorization scaffold based on user feedback.
+
+CURRENT SCAFFOLD:
+"""
+{SCAFFOLD}
+"""
+
+USER FEEDBACK:
+"""
+{FEEDBACK}
+"""
+
+ORIGINAL ANALYSIS (for reference, do not deviate from its facts and quotes):
+"""
+{ANALYSIS}
+"""
+
+Apply the feedback and output ONLY the improved scaffold. Same format rules apply:
+- Arrow-separated chunks (→)
+- Preserve exact quotes and line references from the original analysis
+- Include signposts (transitional/connective phrases) so the chain flows like recited speech
+- Each chunk is a short phrase
+- End with a "GI:" chunk
+- PRESERVE the paragraph structure: if the current scaffold has multiple paragraphs (separated by blank lines), keep them as separate paragraph scaffolds in the output, also separated by a blank line. Each paragraph ends with its own GI chunk.
+
+Output ONLY the scaffold(s) — no preamble, no markdown, no paragraph labels.`;
+
+async function extractScaffold(fullText) {
+  // Use function replacer so '$' chars in user text aren't interpreted as replacement patterns
+  const prompt = EXTRACTION_PROMPT.replace('{ANALYSIS}', () => fullText);
+  let result;
+  try {
+    result = await window.cowork.askClaude(prompt, []);
+  } catch (e) {
+    throw new Error('Extraction failed: ' + (e.message || e));
+  }
+  return normalizeScaffoldString(result);
+}
+
+async function refineScaffold(currentScaffold, feedback, originalAnalysis) {
+  const prompt = REFINE_PROMPT
+    .replace('{SCAFFOLD}', () => currentScaffold)
+    .replace('{FEEDBACK}', () => feedback)
+    .replace('{ANALYSIS}', () => originalAnalysis || '(not provided)');
+  let result;
+  try {
+    result = await window.cowork.askClaude(prompt, []);
+  } catch (e) {
+    throw new Error('Refinement failed: ' + (e.message || e));
+  }
+  return normalizeScaffoldString(result);
+}
+
+function normalizeScaffoldString(result) {
+  return result == null ? '' : String(result).trim();
+}
+END SNIP */
+
+// ============================================================================
+// RENDER
+// ============================================================================
+const $ = (id) => document.getElementById(id);
+
+function render() {
+  // Highlight active top-level tab
+  document.querySelectorAll('.top-tabs button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.topmode === state.topMode);
+  });
+  // Reset sidebar adjustments
+  const newBtn = $('btn-new');
+  if (newBtn) newBtn.style.display = '';
+  const newSecBtn = $('btn-new-section');
+  if (newSecBtn) newSecBtn.style.display = 'none';
+  const sidebarH2 = document.querySelector('.sidebar-section h2');
+  if (sidebarH2) sidebarH2.textContent = 'Saved scripts';
+
+  if (state.topMode === 'verbatim') {
+    renderVerbatimSidebar();
+    renderVerbatimMain();
+  } else {
+    renderSidebar();
+    renderMain();
+  }
+}
+
+function renderSidebar() {
+  const list = $('script-list');
+  const ids = Object.keys(state.scripts).sort((a, b) =>
+    (state.scripts[b].createdAt || 0) - (state.scripts[a].createdAt || 0));
+  if (!ids.length) {
+    list.innerHTML = '<li class="empty-list">No scripts yet. Click "+ New script" to add one.</li>';
+    return;
+  }
+  list.innerHTML = '';
+  ids.forEach(id => {
+    const sc = state.scripts[id];
+    const li = document.createElement('li');
+    li.className = 'script-item' + (state.currentId === id ? ' active' : '');
+    const paragraphs = splitParagraphs(sc.scaffold || '');
+    const totalChunks = totalChunkCount(paragraphs);
+    const progress = computeProgress(sc, totalChunks);
+    const paraNote = paragraphs.length > 1 ? ` · ${paragraphs.length} paras` : '';
+    li.innerHTML = `
+      <span class="title-text">
+        ${escapeHTML(sc.title || 'Untitled')}
+        <div class="meta">${totalChunks ? totalChunks + ' chunks' + paraNote + ' · ' + progress.solid + ' solid' : 'draft'}</div>
+      </span>
+      <button class="del-btn" title="Delete">✕</button>
+    `;
+    li.addEventListener('click', (e) => {
+      if (e.target.classList.contains('del-btn')) return;
+      state.currentId = id;
+      saveState();
+      render();
+    });
+    li.querySelector('.del-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteScript(id);
+    });
+    list.appendChild(li);
+  });
+}
+
+function computeProgress(sc, total) {
+  const c = sc.confidence || {};
+  const out = { shaky: 0, okay: 0, solid: 0, untouched: 0 };
+  for (let i = 0; i < total; i++) {
+    const v = c[i];
+    if (v === 'shaky') out.shaky++;
+    else if (v === 'okay') out.okay++;
+    else if (v === 'solid') out.solid++;
+    else out.untouched++;
+  }
+  return out;
+}
+
+function renderMain() {
+  const root = $('workspace');
+  const sc = getCurrent();
+  if (!sc) {
+    root.innerHTML = `
+      <div class="empty-state">
+        <h2>Welcome</h2>
+        <p>A memorization coach for IB English literary analysis.</p>
+        <p><b>Scaffolds tab:</b> create a script, paste in a memorization scaffold (arrow-chain with quotes, line refs, signposts, GI), then drill it with active recall, progressive fade, cloze deletion, and free recital. Rate your confidence on each chunk so you know what to revisit.</p>
+        <p><b>Verbatim speech tab:</b> add sections of your speech, paste in the exact wording, then drill with word cloze, first-letter cues, or sentence elision.</p>
+        <p style="margin-top: 22px;"><button class="primary" onclick="newScript()">+ New script</button></p>
+      </div>
+    `;
+    return;
+  }
+
+  const paragraphs = splitParagraphs(sc.scaffold || '');
+  const totalChunks = totalChunkCount(paragraphs);
+  root.innerHTML = `
+    <div class="title-bar">
+      <input class="title" id="title-input" type="text" value="${escapeAttr(sc.title)}" placeholder="Script title (e.g., Allende extract)">
+    </div>
+    <nav class="modes">
+      <button data-mode="input"    class="${state.mode === 'input' ? 'active' : ''}">Input &amp; scaffold</button>
+      <button data-mode="scaffold" class="${state.mode === 'scaffold' ? 'active' : ''}" ${totalChunks ? '' : 'disabled'}>Study</button>
+      <button data-mode="fade"     class="${state.mode === 'fade' ? 'active' : ''}" ${totalChunks ? '' : 'disabled'}>Progressive fade</button>
+      <button data-mode="cloze"    class="${state.mode === 'cloze' ? 'active' : ''}" ${totalChunks ? '' : 'disabled'}>Cloze deletion</button>
+      <button data-mode="recital"  class="${state.mode === 'recital' ? 'active' : ''}" ${totalChunks ? '' : 'disabled'}>Free recital</button>
+    </nav>
+    <div id="mode-body"></div>
+  `;
+  document.querySelectorAll('nav.modes button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      state.mode = btn.dataset.mode;
+      saveState();
+      renderMain();
+    });
+  });
+  const titleInput = $('title-input');
+  titleInput.addEventListener('input', () => {
+    sc.title = titleInput.value;
+    saveState();
+    renderSidebar();
+  });
+
+  const body = $('mode-body');
+  if (state.mode === 'input') renderInputView(body, sc);
+  else if (state.mode === 'scaffold') renderStudyView(body, sc, paragraphs, 'scaffold');
+  else if (state.mode === 'fade') renderStudyView(body, sc, paragraphs, 'fade');
+  else if (state.mode === 'cloze') renderStudyView(body, sc, paragraphs, 'cloze');
+  else if (state.mode === 'recital') renderRecitalView(body, sc, paragraphs);
+}
+
+// ============================================================================
+// INPUT VIEW
+// ============================================================================
+function renderInputView(root, sc) {
+  root.innerHTML = `
+    <div class="input-view">
+      <div class="scaffold-editor">
+        <h3>Memorization scaffold</h3>
+        <div class="hint">Paste your scaffold below. Use <span style="color: var(--accent-soft); font-weight: bold;">→</span> to separate one logical move per chunk. <b>For multiple paragraphs:</b> leave a blank line between scaffolds — they'll render as separate paragraph rows and you can drill them one at a time. Edit freely — changes save automatically. Quotes appear <span class="quote-text">italic blue</span>, line refs <span class="line-ref">gold</span>, signposts <span class="signpost">brown</span>, GI <span class="gi-text">purple</span>.</div>
+        <textarea id="scaffold-text" placeholder="Paste your scaffold here. Use → between chunks. Separate paragraphs with a blank line.">${escapeHTML(sc.scaffold)}</textarea>
+        <div class="feedback-row">
+          <button class="secondary" id="btn-add-para" title="Insert blank line (paragraph break) at cursor">+ ¶ break</button>
+        </div>
+      </div>
+
+      <div style="margin-top: 22px;">
+        <h3 style="font-size: 14px; margin: 0 0 8px;">Preview <span id="preview-meta" style="font-size: 11px; color: var(--ink-soft); font-weight: normal;"></span></h3>
+        <div class="scaffold-view" id="scaffold-preview" style="min-height: 80px;">${
+          sc.scaffold
+            ? renderChunksHTML(splitParagraphs(sc.scaffold), {}, 'preview')
+            : '<div style="color: var(--ink-soft); font-style: italic; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px;">Preview will appear here once you paste or generate a scaffold. Separate paragraphs with a blank line.</div>'
+        }</div>
+        <div class="legend">
+          <span><span class="quote-text">"quote"</span></span>
+          <span><span class="line-ref">Line N</span></span>
+          <span><span class="signpost">signpost</span></span>
+          <span><span class="gi-text">GI: …</span></span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  function refreshLivePreview() {
+    const paragraphs = splitParagraphs(sc.scaffold);
+    const totalChunks = totalChunkCount(paragraphs);
+    const previewEl = $('scaffold-preview');
+    if (previewEl) {
+      previewEl.innerHTML = sc.scaffold
+        ? renderChunksHTML(paragraphs, {}, 'preview')
+        : '<div style="color: var(--ink-soft); font-style: italic; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px;">Preview will appear here once you paste or generate a scaffold. Separate paragraphs with a blank line.</div>';
+    }
+    const meta = $('preview-meta');
+    if (meta) {
+      meta.textContent = totalChunks
+        ? `· ${totalChunks} chunk${totalChunks === 1 ? '' : 's'}${paragraphs.length > 1 ? ` across ${paragraphs.length} paragraphs` : ''}`
+        : '';
+    }
+    // Enable/disable mode tabs based on whether there's anything to study
+    document.querySelectorAll('nav.modes button').forEach(btn => {
+      if (btn.dataset.mode !== 'input') btn.disabled = !totalChunks;
+    });
+    renderSidebar();
+  }
+
+  $('scaffold-text').addEventListener('input', () => {
+    sc.scaffold = $('scaffold-text').value;
+    saveState();
+    refreshLivePreview();
+  });
+  // Also handle the 'paste' event explicitly — the input event fires too, but
+  // some clipboards (especially on iOS) deliver content in a way where waiting
+  // a tick gives a more reliable read of the textarea value.
+  $('scaffold-text').addEventListener('paste', () => {
+    setTimeout(() => {
+      sc.scaffold = $('scaffold-text').value;
+      saveState();
+      refreshLivePreview();
+    }, 0);
+  });
+
+  $('btn-add-para').addEventListener('click', () => {
+    const ta = $('scaffold-text');
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const before = ta.value.slice(0, start);
+    const after = ta.value.slice(end);
+    const insert = (before && !before.endsWith('\n') ? '\n' : '') + '\n';
+    const newVal = before + insert + after;
+    ta.value = newVal;
+    const newPos = (before + insert).length;
+    ta.setSelectionRange(newPos, newPos);
+    sc.scaffold = newVal;
+    saveState();
+    ta.focus();
+    refreshLivePreview();
+  });
+
+}
+
+// ============================================================================
+// STUDY VIEW (scaffold / fade / cloze share most UI)
+// ============================================================================
+function renderStudyView(root, sc, paragraphs, modeKey) {
+  const totalChunks = totalChunkCount(paragraphs);
+  const progress = computeProgress(sc, totalChunks);
+  // Progress strip with paragraph separators
+  let globalIdx = 0;
+  const cellGroups = paragraphs.map(paraChunks => {
+    const cells = paraChunks.map((_, i) => {
+      const lvl = sc.confidence?.[globalIdx++] || 'untouched';
+      return `<div class="progress-cell ${lvl === 'untouched' ? '' : lvl}"></div>`;
+    }).join('');
+    return `<div style="display: flex; gap: 3px; flex: ${paraChunks.length}; min-width: 0;">${cells}</div>`;
+  });
+  const progressCells = cellGroups.join('<div class="para-divider-strip"></div>');
+
+  // Paragraph filter (only if 2+ paragraphs)
+  let paraFilter = '';
+  if (paragraphs.length > 1) {
+    const opts = ['<option value="all">All paragraphs</option>']
+      .concat(paragraphs.map((_, i) => `<option value="${i}" ${state.paraFilter === i ? 'selected' : ''}>Paragraph ${i + 1}</option>`))
+      .join('');
+    paraFilter = `
+      <div class="control-group">
+        <label>Focus</label>
+        <select id="para-filter">${opts}</select>
+      </div>
+    `;
+  } else {
+    // Reset filter if scaffold went back to 1 paragraph
+    if (state.paraFilter != null) state.paraFilter = null;
+  }
+
+  let controls = paraFilter;
+  if (modeKey === 'fade') {
+    controls = `
+      <div class="control-group">
+        <label>Fade level</label>
+        <input type="range" min="0" max="4" step="1" value="${state.fadeLevel}" id="fade-slider">
+        <span class="level-label" id="fade-label">${fadeLabel(state.fadeLevel)}</span>
+      </div>
+    `;
+  } else if (modeKey === 'cloze') {
+    controls = `
+      <div class="control-group">
+        <label>Blank density</label>
+        <input type="range" min="0.1" max="0.7" step="0.05" value="${state.clozeRatio}" id="cloze-slider">
+        <span class="level-label" id="cloze-label">${Math.round(state.clozeRatio*100)}%</span>
+      </div>
+      <button class="secondary" id="btn-reshuffle">Reshuffle blanks</button>
+      <button class="secondary" id="btn-reveal-all">Reveal all</button>
+    `;
+  }
+
+  controls += `
+    <label class="toggle">
+      <input type="checkbox" id="drill-shaky" ${state.drillShakyOnly ? 'checked' : ''}>
+      Drill <b>shaky</b> chunks only
+    </label>
+  `;
+
+  root.innerHTML = `
+    <div class="study-controls">${controls}</div>
+    <div class="progress-summary">
+      <span><span class="dot" style="background: var(--solid);"></span>${progress.solid} solid</span>
+      <span><span class="dot" style="background: var(--okay);"></span>${progress.okay} okay</span>
+      <span><span class="dot" style="background: var(--shaky);"></span>${progress.shaky} shaky</span>
+      <span><span class="dot" style="background: var(--border-strong);"></span>${progress.untouched} untouched</span>
+      <span style="margin-left: auto; font-style: italic;">Click any chunk → rate confidence</span>
+    </div>
+    <div class="progress-strip">${progressCells}</div>
+    <div class="scaffold-view" id="scaffold-view"></div>
+    <div class="legend">
+      <span><b>How to use:</b> recite each chunk aloud (production effect), then click it and rate your confidence. Shaky chunks surface again. Try the modes in order: <b>Study → Progressive fade → Cloze → Free recital</b>.</span>
+    </div>
+  `;
+
+  paintStudyView(sc, paragraphs, modeKey);
+
+  if (modeKey === 'fade') {
+    $('fade-slider').addEventListener('input', (e) => {
+      state.fadeLevel = parseInt(e.target.value, 10);
+      $('fade-label').textContent = fadeLabel(state.fadeLevel);
+      saveState();
+      paintStudyView(sc, paragraphs, modeKey);
+    });
+  }
+  if (modeKey === 'cloze') {
+    $('cloze-slider').addEventListener('input', (e) => {
+      state.clozeRatio = parseFloat(e.target.value);
+      $('cloze-label').textContent = Math.round(state.clozeRatio*100) + '%';
+      saveState();
+      paintStudyView(sc, paragraphs, modeKey);
+    });
+    $('btn-reshuffle').addEventListener('click', () => {
+      sc._clozeSeed = (sc._clozeSeed || 1) + 1;
+      saveState();
+      paintStudyView(sc, paragraphs, modeKey);
+    });
+    $('btn-reveal-all').addEventListener('click', () => {
+      document.querySelectorAll('.cloze-blank').forEach(el => el.classList.add('revealed'));
+    });
+  }
+  $('drill-shaky').addEventListener('change', (e) => {
+    state.drillShakyOnly = e.target.checked;
+    saveState();
+    paintStudyView(sc, paragraphs, modeKey);
+  });
+  const pf = $('para-filter');
+  if (pf) {
+    pf.addEventListener('change', (e) => {
+      const v = e.target.value;
+      state.paraFilter = (v === 'all') ? null : parseInt(v, 10);
+      saveState();
+      paintStudyView(sc, paragraphs, modeKey);
+    });
+  }
+}
+
+function fadeLabel(level) {
+  return ['Full text','First 3 words','First word','First letters','Blank'][level] || '—';
+}
+
+function paintStudyView(sc, paragraphs, modeKey) {
+  const view = $('scaffold-view');
+  if (!view) return;
+  view.innerHTML = renderChunksHTML(paragraphs, sc.confidence || {}, modeKey, {
+    fadeLevel: modeKey === 'fade' ? state.fadeLevel : 0,
+    clozeRatio: state.clozeRatio,
+    clozeSeed: sc._clozeSeed || 1,
+    drillShakyOnly: state.drillShakyOnly,
+    paraFilter: state.paraFilter,
+  });
+  attachChunkHandlers(sc);
+}
+
+// Renders a multi-paragraph scaffold. `paragraphs` is the array of arrays returned by splitParagraphs().
+// `confidence` is keyed by globalIdx (flat index across all paragraphs).
+// opts.paraFilter: null/undefined = show all paragraphs; a number N = show only paragraph N.
+function renderChunksHTML(paragraphs, confidence, modeKey, opts) {
+  opts = opts || {};
+  // Backward-compat: if caller passed a flat array of chunks, wrap it as a single paragraph
+  if (Array.isArray(paragraphs) && paragraphs.length && typeof paragraphs[0] === 'string') {
+    paragraphs = [paragraphs];
+  }
+  const blocks = [];
+  let globalIdx = 0;
+  const showLabels = paragraphs.length > 1;
+  paragraphs.forEach((paraChunks, paraIdx) => {
+    if (opts.paraFilter != null && opts.paraFilter !== paraIdx) {
+      globalIdx += paraChunks.length;
+      return;
+    }
+    const inner = [];
+    paraChunks.forEach((chunk, i) => {
+      const idx = globalIdx;
+      const conf = confidence[idx];
+      const hidden = opts.drillShakyOnly && conf && conf !== 'shaky';
+      let innerHTML;
+      if (hidden) {
+        innerHTML = '·····';
+      } else if (modeKey === 'fade' && opts.fadeLevel > 0) {
+        innerHTML = escapeHTML(applyFade(chunk, opts.fadeLevel));
+      } else if (modeKey === 'cloze') {
+        innerHTML = renderClozeChunk(chunk, opts.clozeRatio, (opts.clozeSeed || 1) + idx*7);
+      } else {
+        innerHTML = renderChunkInner(chunk);
+      }
+      const cls = ['chunk'];
+      if (conf) cls.push('confidence-' + conf);
+      if (hidden) cls.push('hidden');
+      inner.push(`<span class="${cls.join(' ')}" data-idx="${idx}">${innerHTML}</span>`);
+      if (i < paraChunks.length - 1) inner.push('<span class="arrow">→</span>');
+      globalIdx++;
+    });
+    const label = showLabels ? `<div class="para-label">Paragraph ${paraIdx + 1}</div>` : '';
+    blocks.push(`<div class="paragraph">${label}<div class="para-content">${inner.join('')}</div></div>`);
+  });
+  return blocks.join('');
+}
+
+function renderClozeChunk(chunk, ratio, seed) {
+  const { tokens, picked } = pickClozeWords(chunk, ratio, seed);
+  return tokens.map((tok, i) => {
+    if (picked.has(i)) {
+      // Preserve any leading/trailing punctuation
+      const m = tok.match(/^([^A-Za-z"']*)([A-Za-z][A-Za-z']*)([^A-Za-z]*)$/);
+      if (m) {
+        return escapeHTML(m[1]) + `<span class="cloze-blank" data-answer="${escapeAttr(m[2])}">${escapeHTML(m[2])}</span>` + escapeHTML(m[3]);
+      }
+      return `<span class="cloze-blank" data-answer="${escapeAttr(tok)}">${escapeHTML(tok)}</span>`;
+    }
+    // Apply same per-token highlighting as renderChunkInner (lightweight)
+    return escapeHTML(tok);
+  }).join('');
+}
+
+function attachChunkHandlers(sc) {
+  document.querySelectorAll('.chunk').forEach(el => {
+    el.addEventListener('click', (e) => {
+      // Don't show confidence popover when clicking inside a cloze blank
+      if (e.target.classList.contains('cloze-blank')) {
+        e.target.classList.toggle('revealed');
+        e.stopPropagation();
+        return;
+      }
+      const idx = parseInt(el.dataset.idx, 10);
+      showConfidencePopover(el, idx, sc);
+    });
+  });
+  // Also handle cloze-blank clicks even if outer chunk handler doesn't fire first
+  document.querySelectorAll('.cloze-blank').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      el.classList.toggle('revealed');
+    });
+  });
+}
+
+let openPopover = null;
+function showConfidencePopover(el, idx, sc) {
+  if (openPopover) { openPopover.remove(); openPopover = null; }
+  const pop = document.createElement('div');
+  pop.className = 'confidence-pop';
+  pop.innerHTML = `
+    <button class="shaky" data-rate="shaky">Shaky</button>
+    <button class="okay" data-rate="okay">Okay</button>
+    <button class="solid" data-rate="solid">Solid</button>
+    <button class="clear" data-rate="clear">Clear</button>
+  `;
+  el.style.position = 'relative';
+  el.appendChild(pop);
+  openPopover = pop;
+  pop.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const rate = btn.dataset.rate;
+      sc.confidence = sc.confidence || {};
+      if (rate === 'clear') delete sc.confidence[idx];
+      else sc.confidence[idx] = rate;
+      saveState();
+      pop.remove();
+      openPopover = null;
+      renderMain();
+    });
+  });
+  // Close on outside click
+  setTimeout(() => {
+    document.addEventListener('click', closeOnce, { once: true });
+  }, 0);
+  function closeOnce(e) {
+    if (!pop.contains(e.target)) {
+      pop.remove();
+      openPopover = null;
+    }
+  }
+}
+
+// ============================================================================
+// RECITAL VIEW
+// ============================================================================
+function renderRecitalView(root, sc, paragraphs) {
+  const stepLabels = ['Signposts only', '+ First word of each chunk', 'Full reveal'];
+  // Paragraph filter for recital
+  let paraFilterHTML = '';
+  if (paragraphs.length > 1) {
+    const opts = ['<option value="all">All paragraphs</option>']
+      .concat(paragraphs.map((_, i) => `<option value="${i}" ${state.paraFilter === i ? 'selected' : ''}>Paragraph ${i + 1}</option>`))
+      .join('');
+    paraFilterHTML = `<select id="para-filter" style="padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 4px; background: white; font-family: inherit; font-size: 13px; margin-left: 6px;">${opts}</select>`;
+  }
+  root.innerHTML = `
+    <div class="recital-controls">
+      <button class="primary" id="btn-prev-step" ${state.recitalStep === 0 ? 'disabled' : ''}>← Back</button>
+      <span class="level-label" style="background: var(--hover); color: var(--accent); padding: 6px 12px; border-radius: 14px; font-size: 13px; font-weight: 600;">${stepLabels[state.recitalStep]}</span>
+      <button class="primary" id="btn-next-step" ${state.recitalStep === 2 ? 'disabled' : ''}>Next →</button>
+      <button class="secondary" id="btn-reset-step">Restart</button>
+      ${paraFilterHTML}
+      <span style="margin-left: auto; font-style: italic; color: var(--ink-soft); font-size: 13px;">Recite aloud at each step. Reveal only when stuck.</span>
+    </div>
+    <div class="recital-view">
+      <div class="recital-text" id="recital-text"></div>
+    </div>
+    <div class="legend" style="margin-top: 14px;">
+      <span><b>Step 1 — Signposts only:</b> the connective backbone. Practise hitting each transition.</span>
+      <span><b>Step 2 — First-word cues:</b> a stronger crutch. Recite each chunk fully from this trigger.</span>
+      <span><b>Step 3 — Full reveal:</b> self-check against the original chain.</span>
+    </div>
+  `;
+  paintRecital(sc, paragraphs);
+  $('btn-prev-step').addEventListener('click', () => {
+    state.recitalStep = Math.max(0, state.recitalStep - 1);
+    saveState();
+    renderMain();
+  });
+  $('btn-next-step').addEventListener('click', () => {
+    state.recitalStep = Math.min(2, state.recitalStep + 1);
+    saveState();
+    renderMain();
+  });
+  $('btn-reset-step').addEventListener('click', () => {
+    state.recitalStep = 0;
+    saveState();
+    renderMain();
+  });
+  const pf = $('para-filter');
+  if (pf) {
+    pf.addEventListener('change', (e) => {
+      const v = e.target.value;
+      state.paraFilter = (v === 'all') ? null : parseInt(v, 10);
+      saveState();
+      paintRecital(sc, paragraphs);
+    });
+  }
+}
+
+function paintRecital(sc, paragraphs) {
+  const el = $('recital-text');
+  const blocks = [];
+  let globalIdx = 0;
+  const showLabels = paragraphs.length > 1;
+  paragraphs.forEach((paraChunks, paraIdx) => {
+    if (state.paraFilter != null && state.paraFilter !== paraIdx) {
+      globalIdx += paraChunks.length;
+      return;
+    }
+    const parts = [];
+    paraChunks.forEach((chunk, i) => {
+      const idx = globalIdx;
+      const conf = sc.confidence?.[idx];
+      let inner;
+      if (state.recitalStep === 2) {
+        inner = renderChunkInner(chunk);
+      } else if (state.recitalStep === 1) {
+        if (isSignpost(chunk) || isGI(chunk)) {
+          inner = renderChunkInner(chunk);
+        } else {
+          const first = chunk.split(/\s+/)[0];
+          inner = `<span class="body-hidden">${escapeHTML(first)} …</span>`;
+        }
+      } else {
+        if (isSignpost(chunk) || isGI(chunk) || /^Lines?\s*\d/.test(chunk)) {
+          inner = renderChunkInner(chunk);
+        } else {
+          inner = `<span class="body-hidden">·····</span>`;
+        }
+      }
+      const cls = ['chunk'];
+      if (conf) cls.push('confidence-' + conf);
+      parts.push(`<span class="${cls.join(' ')}" data-idx="${idx}">${inner}</span>`);
+      if (i < paraChunks.length - 1) parts.push('<span class="arrow">→</span>');
+      globalIdx++;
+    });
+    const label = showLabels ? `<div class="para-label">Paragraph ${paraIdx + 1}</div>` : '';
+    blocks.push(`<div class="paragraph">${label}<div class="para-content">${parts.join('')}</div></div>`);
+  });
+  el.innerHTML = blocks.join('');
+  attachChunkHandlers(sc);
+}
+
+// ============================================================================
+// UTIL
+// ============================================================================
+function escapeHTML(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+function escapeAttr(s) {
+  return escapeHTML(s).replace(/"/g, '&quot;');
+}
+
+// ============================================================================
+// VERBATIM SPEECH MODE
+// ============================================================================
+// Tokenize text into an alternating array of word tokens and non-word tokens
+// (whitespace, punctuation). Each word token is { type: 'word', text, idx } where
+// idx is the running index of word tokens only (used as a stable id for blanking).
+function tokenizeForVerbatim(text) {
+  const tokens = [];
+  let wordIdx = 0;
+  // Match runs of word chars (including curly-quote apostrophes & hyphens within words)
+  // vs runs of non-word chars.
+  const re = /([A-Za-z][A-Za-z'’\-]*)|([^A-Za-z]+)/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    if (m[1]) {
+      tokens.push({ type: 'word', text: m[1], wordIdx });
+      wordIdx++;
+    } else if (m[2]) {
+      tokens.push({ type: 'gap', text: m[2] });
+    }
+  }
+  return { tokens, totalWords: wordIdx };
+}
+
+const VERBATIM_STOPWORDS = new Set([
+  'a','an','the','and','or','but','of','to','in','on','at','by','for','with','from','as','is','are','was','were','be','been','being','it','its','this','that','these','those','i','you','he','she','they','we','him','her','his','their','them','our','my','your','if','so','not','no','do','does','did','have','has','had','can','could','will','would','shall','should','may','might','must','am','also','than','then','too','very','just','only','any','some','such','more','most','many','much','few','one','two','three'
+]);
+
+// Pick which word indices to blank, based on strategy and level (0-100).
+// Returns a Set of word indices to blank.
+function pickBlanked(words, level, strategy, seed) {
+  if (level <= 0) return new Set();
+  const rng = mulberry32(seed * 1000 + level);
+  if (strategy === 'firstLetter') {
+    // At level 100, ALL words show first letter only.
+    // Lower levels: a fraction of words use first-letter cue.
+    const target = Math.round(words.length * (level / 100));
+    return randomPick(words.length, target, rng);
+  }
+  if (strategy === 'sentences') {
+    // Not used here — handled separately in renderVerbatim
+    return new Set();
+  }
+  // words strategy — prefer content words (length >= 3, not stopword) but
+  // include some short words at higher levels so the % feels right.
+  const candidates = [];
+  const fallback = [];
+  words.forEach((w, i) => {
+    const lower = w.toLowerCase();
+    if (w.length >= 3 && !VERBATIM_STOPWORDS.has(lower)) {
+      candidates.push(i);
+    } else {
+      fallback.push(i);
+    }
+  });
+  const target = Math.round(words.length * (level / 100));
+  const picked = new Set();
+  // Fill from content words first
+  const pool = candidates.slice();
+  while (picked.size < target && pool.length) {
+    const idx = Math.floor(rng() * pool.length);
+    picked.add(pool[idx]);
+    pool.splice(idx, 1);
+  }
+  // Then dip into fallback if needed
+  const pool2 = fallback.slice();
+  while (picked.size < target && pool2.length) {
+    const idx = Math.floor(rng() * pool2.length);
+    picked.add(pool2[idx]);
+    pool2.splice(idx, 1);
+  }
+  return picked;
+}
+
+function randomPick(n, count, rng) {
+  const pool = [];
+  for (let i = 0; i < n; i++) pool.push(i);
+  const out = new Set();
+  while (out.size < Math.min(count, n)) {
+    const idx = Math.floor(rng() * pool.length);
+    out.add(pool[idx]);
+    pool.splice(idx, 1);
+  }
+  return out;
+}
+
+// Split into sentences (simple — splits on . ? ! followed by space + capital, also keeps boundary)
+function splitSentences(text) {
+  const sentences = [];
+  // Use a regex that finds sentence boundaries while preserving the delimiter.
+  // We split on (?<=[.?!]["'”]?)\s+(?=[A-Z"“])
+  const re = /(?<=[.?!]["'”]?)\s+(?=[A-Z"“])/g;
+  const parts = text.split(re);
+  return parts.filter(s => s.trim().length);
+}
+
+function renderVerbatim(section, level, strategy, seed, revealed) {
+  if (!section || !section.text) return '';
+  if (strategy === 'sentences') {
+    const sentences = splitSentences(section.text);
+    const rng = mulberry32(seed * 1000 + level);
+    const target = Math.round(sentences.length * (level / 100));
+    const blanked = randomPick(sentences.length, target, rng);
+    const parts = sentences.map((sent, i) => {
+      if (blanked.has(i)) {
+        const isRev = revealed[`s${i}`];
+        return `<span class="sentence-blank ${isRev ? 'revealed' : ''}" data-num="${i+1}" data-sid="s${i}">${escapeHTML(sent)}</span>`;
+      }
+      return escapeHTML(sent);
+    });
+    return parts.join(' ');
+  }
+  // Word-level strategies
+  const { tokens, totalWords } = tokenizeForVerbatim(section.text);
+  const words = tokens.filter(t => t.type === 'word').map(t => t.text);
+  const blanked = pickBlanked(words, level, strategy, seed);
+  const parts = tokens.map(tok => {
+    if (tok.type === 'gap') return escapeHTML(tok.text);
+    const i = tok.wordIdx;
+    if (!blanked.has(i)) return escapeHTML(tok.text);
+    const isRev = revealed[`w${i}`];
+    if (strategy === 'firstLetter') {
+      const first = tok.text.charAt(0);
+      const rest = tok.text.slice(1);
+      return `<span class="verbatim-firstletter ${isRev ? 'revealed' : ''}" data-sid="w${i}" data-rest="${escapeAttr(rest)}">${escapeHTML(first)}</span>`;
+    }
+    // 'words' strategy → full blank
+    const placeholder = '·'.repeat(Math.min(tok.text.length, 5));
+    return `<span class="verbatim-blank ${isRev ? 'revealed' : ''}" data-sid="w${i}" data-answer="${escapeAttr(tok.text)}">${isRev ? escapeHTML(tok.text) : placeholder}</span>`;
+  });
+  return parts.join('');
+}
+
+function newSection() {
+  const id = 'sec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  state.speech.sections.push({
+    id,
+    label: 'Untitled section',
+    wordCount: 0,
+    text: '',
+  });
+  state.speech.currentSectionId = id;
+  state.speech.revealed = {};
+  saveState();
+  render();
+  // Auto-focus the title input so user can name immediately
+  setTimeout(() => {
+    const t = $('section-title-input');
+    if (t) { t.focus(); t.select(); }
+  }, 0);
+}
+
+function deleteSection(id) {
+  const sec = state.speech.sections.find(s => s.id === id);
+  if (!sec) return;
+  if (!confirm(`Delete section "${sec.label}" and all its progress?`)) return;
+  state.speech.sections = state.speech.sections.filter(s => s.id !== id);
+  if (state.speech.confidence) delete state.speech.confidence[id];
+  if (state.speech.currentSectionId === id) {
+    state.speech.currentSectionId = state.speech.sections[0]?.id || null;
+  }
+  state.speech.revealed = {};
+  saveState();
+  render();
+}
+
+function renderVerbatimSidebar() {
+  const list = $('script-list');
+  const speech = state.speech;
+  if (!speech.sections.length) {
+    list.innerHTML = '<li class="empty-list">No sections yet. Click "+ New section" to add one.</li>';
+  } else {
+    list.innerHTML = speech.sections.map(sec => {
+      const conf = speech.confidence[sec.id];
+      const active = sec.id === speech.currentSectionId;
+      return `
+        <li class="section-item${active ? ' active' : ''}" data-secid="${escapeAttr(sec.id)}">
+          <div class="sec-title">
+            <span class="sec-name">${escapeHTML(sec.label || 'Untitled section')}</span>
+            <span class="sec-conf ${conf || ''}" title="${conf || 'untouched'}"></span>
+            <button class="del-btn" title="Delete section" data-delsecid="${escapeAttr(sec.id)}">✕</button>
+          </div>
+          <span class="sec-meta">${sec.wordCount || 0} words</span>
+        </li>
+      `;
+    }).join('');
+  }
+  // Swap which "+ New" button is visible
+  const newBtn = $('btn-new');
+  if (newBtn) newBtn.style.display = 'none';
+  const newSecBtn = $('btn-new-section');
+  if (newSecBtn) newSecBtn.style.display = '';
+  const sidebarH2 = document.querySelector('.sidebar-section h2');
+  if (sidebarH2) sidebarH2.textContent = 'Speech sections';
+  document.querySelectorAll('.section-item').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.classList.contains('del-btn')) return;
+      speech.currentSectionId = el.dataset.secid;
+      speech.revealed = {};
+      saveState();
+      render();
+    });
+  });
+  document.querySelectorAll('.section-item .del-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteSection(btn.dataset.delsecid);
+    });
+  });
+}
+
+function renderVerbatimMain() {
+  const root = $('workspace');
+  const speech = state.speech;
+  if (!speech.sections.length) {
+    root.innerHTML = `
+      <div class="empty-state">
+        <h2>No sections yet</h2>
+        <p>Sections are the pieces of your speech you want to memorize word-for-word — for example, Introduction, Body 1, Conclusion. Create a section, give it a title, paste in the text, then drill it with word cloze, first-letter cues, or sentence elision.</p>
+        <p style="margin-top: 22px;"><button class="primary" onclick="newSection()">+ New section</button></p>
+      </div>
+    `;
+    return;
+  }
+  const section = speech.sections.find(s => s.id === speech.currentSectionId) || speech.sections[0];
+  if (!section) { root.innerHTML = '<div class="empty-state">No section selected.</div>'; return; }
+  // Self-heal currentSectionId if it pointed to a deleted one
+  if (speech.currentSectionId !== section.id) {
+    speech.currentSectionId = section.id;
+    saveState();
+  }
+
+  const strategy = speech.blankStrategy;
+  const level = speech.blankLevel;
+  const conf = speech.confidence[section.id] || 'untouched';
+  const totalsByConf = speech.sections.reduce((acc, s) => {
+    const c = speech.confidence[s.id] || 'untouched';
+    acc[c] = (acc[c] || 0) + 1;
+    return acc;
+  }, {});
+
+  const strategyLabel = {
+    words: 'Word cloze — random words blanked, click to reveal',
+    firstLetter: 'First-letter cues — only the first letter shown, click to reveal the rest',
+    sentences: 'Sentence elision — whole sentences hidden, click to reveal',
+  }[strategy] || '';
+
+  root.innerHTML = `
+    <div class="title-bar">
+      <input class="title" id="section-title-input" type="text" value="${escapeAttr(section.label)}" placeholder="Section title (e.g., Introduction)">
+      <button class="secondary" id="btn-speech-edit" title="Edit this section's text">Edit text</button>
+    </div>
+    <div class="study-controls">
+      <div class="control-group">
+        <label>Strategy</label>
+        <select id="vb-strategy">
+          <option value="words" ${strategy==='words'?'selected':''}>Word cloze</option>
+          <option value="firstLetter" ${strategy==='firstLetter'?'selected':''}>First-letter cues</option>
+          <option value="sentences" ${strategy==='sentences'?'selected':''}>Sentence elision</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Blank level</label>
+        <input type="range" id="vb-level" min="0" max="100" step="5" value="${level}">
+        <span class="level-label" id="vb-level-label">${level}%</span>
+      </div>
+      <button class="secondary" id="vb-step-down" title="Decrease 10%">−10%</button>
+      <button class="secondary" id="vb-step-up" title="Increase 10%">+10%</button>
+      <button class="secondary" id="vb-reshuffle">Reshuffle</button>
+      <button class="secondary" id="vb-reveal-all">Reveal all</button>
+      <button class="secondary" id="vb-hide-all">Hide all</button>
+      <div class="control-group" style="margin-left: auto;">
+        <label>Confidence</label>
+        <select id="vb-confidence">
+          <option value="" ${conf==='untouched'?'selected':''}>—</option>
+          <option value="shaky" ${conf==='shaky'?'selected':''}>Shaky</option>
+          <option value="okay" ${conf==='okay'?'selected':''}>Okay</option>
+          <option value="solid" ${conf==='solid'?'selected':''}>Solid</option>
+        </select>
+      </div>
+    </div>
+    <div class="progress-summary">
+      <span><span class="dot" style="background: var(--solid);"></span>${totalsByConf.solid || 0} solid</span>
+      <span><span class="dot" style="background: var(--okay);"></span>${totalsByConf.okay || 0} okay</span>
+      <span><span class="dot" style="background: var(--shaky);"></span>${totalsByConf.shaky || 0} shaky</span>
+      <span><span class="dot" style="background: var(--border-strong);"></span>${totalsByConf.untouched || 0} untouched</span>
+      <span style="margin-left: auto; font-style: italic;">${strategyLabel}</span>
+    </div>
+    <div class="verbatim-view" id="verbatim-view">
+      <div class="verbatim-title">
+        <span class="wc">${section.wordCount || 0} words</span>
+      </div>
+      <div id="verbatim-body">${section.text ? renderVerbatim(section, level, strategy, speech.seed, speech.revealed) : '<div style="color: var(--ink-soft); font-style: italic; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px;">No text yet. Click <b>Edit text</b> above to paste the section\'s wording.</div>'}</div>
+    </div>
+    <div class="legend" style="margin-top: 12px;">
+      <span><b>Suggested progression:</b> Word cloze 20% → 40% → 60% → 80% → 100%; then First-letter cues 50% → 100%; finish with Sentence elision to test paragraph-level memory.</span>
+    </div>
+  `;
+
+  // Wire controls
+  $('vb-strategy').addEventListener('change', (e) => {
+    speech.blankStrategy = e.target.value;
+    speech.revealed = {};
+    saveState();
+    renderVerbatimMain();
+  });
+  $('vb-level').addEventListener('input', (e) => {
+    speech.blankLevel = parseInt(e.target.value, 10);
+    saveState();
+    $('vb-level-label').textContent = speech.blankLevel + '%';
+    paintVerbatim();
+  });
+  $('vb-step-down').addEventListener('click', () => {
+    speech.blankLevel = Math.max(0, speech.blankLevel - 10);
+    saveState();
+    renderVerbatimMain();
+  });
+  $('vb-step-up').addEventListener('click', () => {
+    speech.blankLevel = Math.min(100, speech.blankLevel + 10);
+    saveState();
+    renderVerbatimMain();
+  });
+  $('vb-reshuffle').addEventListener('click', () => {
+    speech.seed = (speech.seed || 1) + 1;
+    speech.revealed = {};
+    saveState();
+    paintVerbatim();
+  });
+  $('vb-reveal-all').addEventListener('click', () => {
+    document.querySelectorAll('.verbatim-blank, .verbatim-firstletter, .sentence-blank').forEach(el => {
+      const sid = el.dataset.sid;
+      if (sid) speech.revealed[sid] = true;
+      el.classList.add('revealed');
+      // For word cloze, swap placeholder for actual word
+      if (el.classList.contains('verbatim-blank')) {
+        el.textContent = el.dataset.answer || el.textContent;
+      }
+    });
+    saveState();
+  });
+  $('vb-hide-all').addEventListener('click', () => {
+    speech.revealed = {};
+    saveState();
+    paintVerbatim();
+  });
+  $('vb-confidence').addEventListener('change', (e) => {
+    const v = e.target.value;
+    if (!v) delete speech.confidence[section.id];
+    else speech.confidence[section.id] = v;
+    saveState();
+    renderVerbatimSidebar();
+    // re-render main only for the progress summary
+    renderVerbatimMain();
+  });
+  $('btn-speech-edit').addEventListener('click', () => editSectionText(section));
+
+  $('section-title-input').addEventListener('input', () => {
+    section.label = $('section-title-input').value;
+    saveState();
+    renderVerbatimSidebar();
+  });
+
+  attachVerbatimHandlers();
+}
+
+function paintVerbatim() {
+  const speech = state.speech;
+  const section = speech.sections.find(s => s.id === speech.currentSectionId);
+  if (!section) return;
+  const body = $('verbatim-body');
+  if (body) body.innerHTML = renderVerbatim(section, speech.blankLevel, speech.blankStrategy, speech.seed, speech.revealed);
+  attachVerbatimHandlers();
+}
+
+function attachVerbatimHandlers() {
+  document.querySelectorAll('.verbatim-blank, .verbatim-firstletter, .sentence-blank').forEach(el => {
+    el.addEventListener('click', () => {
+      const sid = el.dataset.sid;
+      if (sid) {
+        state.speech.revealed[sid] = !state.speech.revealed[sid];
+        saveState();
+      }
+      el.classList.toggle('revealed');
+      if (el.classList.contains('verbatim-blank') && el.classList.contains('revealed')) {
+        el.textContent = el.dataset.answer || el.textContent;
+      } else if (el.classList.contains('verbatim-blank')) {
+        const ans = el.dataset.answer || '';
+        el.textContent = '·'.repeat(Math.min(ans.length, 5));
+      }
+    });
+  });
+}
+
+function editSectionText(section) {
+  // Replace the verbatim view with an editable textarea
+  const view = $('verbatim-view');
+  if (!view) return;
+  view.innerHTML = `
+    <div class="verbatim-title">
+      <span>Editing: ${escapeHTML(section.label)}</span>
+    </div>
+    <textarea id="vb-edit-text" style="width: 100%; min-height: 280px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 8px; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 1.7; background: #fffdf6; color: var(--ink); resize: vertical;">${escapeHTML(section.text)}</textarea>
+    <div style="margin-top: 12px; display: flex; gap: 8px;">
+      <button class="primary" id="vb-save">Save</button>
+      <button class="secondary" id="vb-cancel">Cancel</button>
+    </div>
+  `;
+  $('vb-save').addEventListener('click', () => {
+    section.text = $('vb-edit-text').value;
+    // Recompute word count
+    const m = section.text.match(/[A-Za-z][A-Za-z'’\-]*/g) || [];
+    section.wordCount = m.length;
+    state.speech.revealed = {};
+    saveState();
+    renderVerbatimMain();
+    renderVerbatimSidebar();
+  });
+  $('vb-cancel').addEventListener('click', () => {
+    renderVerbatimMain();
+  });
+}
+
+// ============================================================================
+// STOPWATCH
+// ============================================================================
+const sw = {
+  startedAt: 0,      // performance.now() reference when current run started
+  accumulated: 0,    // ms accumulated from previous runs (before current pause/restart)
+  running: false,
+  timer: null,
+};
+
+function swElapsed() {
+  return sw.accumulated + (sw.running ? (performance.now() - sw.startedAt) : 0);
+}
+
+function swFormat(ms) {
+  const totalSec = ms / 1000;
+  const mm = Math.floor(totalSec / 60);
+  const ss = Math.floor(totalSec % 60);
+  const ds = Math.floor((ms % 1000) / 100);
+  return String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0') + '.' + ds;
+}
+
+function swPaint() {
+  const disp = $('sw-display');
+  const toggle = $('sw-toggle');
+  if (!disp) return;
+  disp.textContent = swFormat(swElapsed());
+  disp.classList.toggle('running', sw.running);
+  if (toggle) {
+    toggle.textContent = sw.running ? 'Pause' : (sw.accumulated > 0 ? 'Resume' : 'Start');
+    toggle.classList.toggle('running', sw.running);
+  }
+}
+
+function swToggle() {
+  if (sw.running) {
+    // pause
+    sw.accumulated += performance.now() - sw.startedAt;
+    sw.running = false;
+    clearInterval(sw.timer);
+    sw.timer = null;
+  } else {
+    // start / resume
+    sw.startedAt = performance.now();
+    sw.running = true;
+    sw.timer = setInterval(swPaint, 100);
+  }
+  swPaint();
+}
+
+function swReset() {
+  if (sw.timer) clearInterval(sw.timer);
+  sw.timer = null;
+  sw.running = false;
+  sw.startedAt = 0;
+  sw.accumulated = 0;
+  swPaint();
+}
+
+// ============================================================================
+// BOOT
+// ============================================================================
+loadState();
+$('btn-new').addEventListener('click', newScript);
+$('btn-new-section').addEventListener('click', newSection);
+$('sw-toggle').addEventListener('click', swToggle);
+$('sw-reset').addEventListener('click', swReset);
+// Top-level tabs
+document.querySelectorAll('.top-tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.topMode = btn.dataset.topmode;
+    saveState();
+    render();
+  });
+});
+// Keyboard shortcut: spacebar toggles stopwatch (only when no text input is focused)
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+    e.preventDefault();
+    swToggle();
+  }
+});
+swPaint();
+render();
+</script>
+</body>
+</html>
